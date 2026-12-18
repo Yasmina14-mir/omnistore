@@ -1,0 +1,549 @@
+<!--
+=============================================================================
+AI HANDOFF DOCUMENTATION: OMNI STORE
+=============================================================================
+1. PROJECT OVERVIEW:
+   Name: OMNI STORE
+   Type: Universal E-Commerce Web Application (Desktop & Mobile responsive)
+   Catalog: Clean, honest catalog with 5-6 real products per category (36 total).
+   Dynamic counters automatically match the actual number of displayed items.
+
+2. KEY FEATURES:
+   - Smart Live Search with Autocomplete (history, trends, instant preview).
+   - Product Quick View Modal (color & size/volume selection).
+   - Working Shopping Cart (Slide-over Drawer) with subtotal, quantity (+/-),
+     free shipping progress bar, and checkout flow.
+   - Promo Code System: Use `MEGA20` for 20% off.
+   - Wishlist / Favorites system.
+   - Real Photography (Unsplash) with `onerror` fallbacks.
+=============================================================================
+-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMNI STORE — Интернет-магазин</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    .gradient-bg { background: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%); }
+    .gradient-text { background: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .card-hover { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(124, 58, 237, 0.12), 0 8px 10px -6px rgba(236, 72, 153, 0.08); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <a href="#" onclick="resetFilters()" class="flex items-center gap-2 shrink-0">
+        <div class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center text-white font-extrabold text-xl shadow-md">O</div>
+        <div class="leading-tight">
+          <span class="font-extrabold text-xl tracking-tight gradient-text">OMNI STORE</span>
+          <span id="headerSubtitle" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Интернет-магазин</span>
+        </div>
+      </a>
+
+      <!-- SMART SEARCH -->
+      <div class="relative flex-1 max-w-2xl">
+        <div class="relative flex items-center">
+          <svg class="w-5 h-5 text-slate-400 absolute left-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Искать кроссовки, косметику, игрушки, шоколад..."
+            class="w-full pl-11 pr-4 py-3 rounded-2xl bg-slate-100 border border-transparent focus:bg-white focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 outline-none transition text-sm"
+            onfocus="openSearchDropdown()" oninput="handleSearch(this.value)" autocomplete="off" />
+        </div>
+
+        <!-- AUTOCOMPLETE DROPDOWN -->
+        <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+          <div id="searchDropdownContent" class="p-4 max-h-96 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button onclick="openPromptModal()" class="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          <span>🤖</span> Промт для ИИ
+        </button>
+        <button onclick="toggleWishlistView()" class="relative p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 transition" title="Избранное">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+          <span id="wishlistBadge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-pink-500 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button onclick="openCart()" class="relative flex items-center gap-2 px-4 py-2.5 rounded-xl gradient-bg text-white font-semibold text-sm shadow-md hover:opacity-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="hidden sm:inline">Корзина</span>
+          <span id="cartBadge" class="bg-white text-violet-700 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <!-- HERO BANNER -->
+    <section class="relative rounded-3xl overflow-hidden gradient-bg text-white p-8 sm:p-12 shadow-xl">
+      <div class="relative z-10 max-w-xl space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur text-xs font-semibold tracking-wide">ПРОМОКОД MEGA20 — СКИДКА 20%</span>
+        <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight">Всё, что ты хочешь — в одном месте</h1>
+        <p class="text-white/90 text-sm sm:text-base">Одежда, кроссовки, косметика, игрушки, сладости, гаджеты и товары для дома. Только лучшие и проверенные модели.</p>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <button onclick="document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})" class="px-6 py-3 rounded-xl bg-white text-violet-700 font-bold text-sm hover:bg-slate-50 transition shadow-lg">Перейти в каталог</button>
+          <button onclick="selectCategory('shoes'); document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})" class="px-6 py-3 rounded-xl bg-white/15 backdrop-blur border border-white/30 text-white font-semibold text-sm hover:bg-white/25 transition">Смотреть кроссовки</button>
+        </div>
+      </div>
+      <img src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=900&q=80" alt="Shopping"
+        onerror="this.style.display='none'"
+        class="hidden lg:block absolute right-0 top-0 h-full w-1/2 object-cover opacity-35 mix-blend-luminosity pointer-events-none" />
+    </section>
+
+    <!-- CATEGORIES -->
+    <section>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">Категории</h2>
+        <span id="activeCategoryLabel" class="text-sm text-slate-500 font-medium">Все товары</span>
+      </div>
+      <div id="categoriesContainer" class="flex gap-3 overflow-x-auto pb-2"></div>
+    </section>
+
+    <!-- CATALOG -->
+    <section id="catalogSection">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h2 class="text-xl font-bold" id="catalogTitle">Все товары</h2>
+        <div class="flex items-center gap-3">
+          <select id="sortSelect" onchange="renderProducts()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium outline-none focus:border-violet-500">
+            <option value="popular">По популярности</option>
+            <option value="price-asc">Сначала дешевле</option>
+            <option value="price-desc">Сначала дороже</option>
+            <option value="rating">По рейтингу</option>
+          </select>
+        </div>
+      </div>
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+      <p>© 2026 <strong>OMNI STORE</strong> — Интернет-магазин с открытой архитектурой для ИИ.</p>
+      <button onclick="openPromptModal()" class="text-violet-600 font-semibold hover:underline">Скопировать документацию / промт для другого ИИ →</button>
+    </div>
+  </footer>
+
+  <!-- CART DRAWER -->
+  <div id="cartOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50" onclick="closeCart()"></div>
+  <aside id="cartDrawer" class="hidden fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
+    <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="text-lg font-bold">Корзина</h3>
+      <button onclick="closeCart()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">✕</button>
+    </div>
+    <div class="px-6 pt-4">
+      <div class="text-xs text-slate-600 mb-1.5 flex justify-between">
+        <span id="shippingText">До бесплатной доставки осталось 3 000 ₽</span>
+        <span id="shippingPercent" class="font-semibold">0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="shippingBar" class="h-full gradient-bg transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+    <div id="cartItems" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+    <div class="p-6 border-t border-slate-100 bg-slate-50 space-y-4">
+      <div class="flex gap-2">
+        <input id="promoInput" type="text" placeholder="Промокод (MEGA20)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-violet-500" />
+        <button onclick="applyPromo()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-700 transition">OK</button>
+      </div>
+      <div id="promoMessage" class="text-xs hidden"></div>
+      <div class="space-y-1 text-sm">
+        <div class="flex justify-between text-slate-500"><span>Подытог</span><span id="cartSubtotal">0 ₽</span></div>
+        <div id="discountRow" class="hidden flex justify-between text-emerald-600 font-medium"><span>Скидка (20%)</span><span id="cartDiscount">-0 ₽</span></div>
+        <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-slate-200"><span>Итого</span><span id="cartTotal">0 ₽</span></div>
+      </div>
+      <button onclick="checkout()" class="w-full py-3.5 rounded-xl gradient-bg text-white font-bold shadow-lg hover:opacity-95 transition">Оформить заказ</button>
+    </div>
+  </aside>
+
+  <!-- PRODUCT QUICK VIEW MODAL -->
+  <div id="productModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeProductModal()">
+    <div id="productModalContent" class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl grid grid-cols-1 sm:grid-cols-2"></div>
+  </div>
+
+  <!-- AI PROMPT MODAL -->
+  <div id="promptModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closePromptModal()">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">Промт для передачи другому ИИ</h3>
+        <button onclick="closePromptModal()" class="p-2 rounded-xl hover:bg-slate-100">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Скопируй этот текст и отправь его вместе с файлами папки любому другому ИИ, чтобы он сразу понял весь проект.</p>
+      <textarea id="aiPromptText" readonly rows="8" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 outline-none">Я создаю интернет-магазин OMNI STORE с разными категориями (кроссовки, одежда, косметика, игрушки, продукты/сладости, гаджеты, дом). В текущей версии (index.html) реализованы:
+1) Честные счётчики категорий — по 5 товаров в каждой категории (всего 35 реальных карточек), никаких фейковых миллионов.
+2) Умный поиск с живыми подсказками (история + превью с фото и ценой).
+3) Модальное окно товара с выбором цвета и размера.
+4) Рабочая корзина с расчетом цены, прогресс-баром бесплатной доставки и промокодом MEGA20 (-20%).
+5) Избранное и реальные фото Unsplash.
+Задача для тебя: изучи прикреплённые файлы и помоги развить проект дальше.</textarea>
+      <button onclick="copyPrompt()" class="w-full py-3 rounded-xl gradient-bg text-white font-bold text-sm hover:opacity-95 transition">📋 Скопировать промт</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-2xl z-[60]"></div>
+
+  <script>
+    const CATEGORIES = [
+      { id: 'all', name: 'Все товары' },
+      { id: 'shoes', name: 'Кроссовки' },
+      { id: 'clothes', name: 'Одежда' },
+      { id: 'cosmetics', name: 'Косметика' },
+      { id: 'toys', name: 'Игрушки' },
+      { id: 'food', name: 'Продукты' },
+      { id: 'electronics', name: 'Гаджеты' },
+      { id: 'home', name: 'Дом и уют' }
+    ];
+
+    // Ровно по 5 реальных товаров в каждой категории (35 товаров всего)
+    const PRODUCTS = [
+      // Кроссовки (5)
+      { id: 1, title: 'Кроссовки Air Pulse Runner', cat: 'shoes', price: 8990, rating: 4.9, reviews: 124, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80', colors: ['Красный', 'Чёрный', 'Белый'], sizes: ['38', '39', '40', '41', '42', '43'] },
+      { id: 2, title: 'Кеды Urban Classic White', cat: 'shoes', price: 6590, rating: 4.7, reviews: 74, img: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=600&q=80', colors: ['Белый', 'Кремовый'], sizes: ['36', '37', '38', '39', '40', '41'] },
+      { id: 3, title: 'Кроссовки Street High Retro', cat: 'shoes', price: 9490, rating: 4.8, reviews: 92, img: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=600&q=80', colors: ['Бело-синий', 'Чёрный'], sizes: ['38', '39', '40', '41', '42'] },
+      { id: 4, title: 'Беговые кроссовки Cloud Flex', cat: 'shoes', price: 7890, rating: 4.8, reviews: 58, img: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=600&q=80', colors: ['Неоновый', 'Серый'], sizes: ['37', '38', '39', '40', '41', '42'] },
+      { id: 5, title: 'Кроссовки Minimal Suede', cat: 'shoes', price: 7290, rating: 4.9, reviews: 41, img: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=600&q=80', colors: ['Бежевый', 'Оливковый'], sizes: ['36', '37', '38', '39', '40'] },
+
+      // Одежда (5)
+      { id: 6, title: 'Оверсайз худи Soft Fleece', cat: 'clothes', price: 4290, rating: 4.9, reviews: 65, img: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80', colors: ['Лаванда', 'Графит', 'Молочный'], sizes: ['XS', 'S', 'M', 'L', 'XL'] },
+      { id: 7, title: 'Куртка-бомбер Streetwear', cat: 'clothes', price: 7890, rating: 4.7, reviews: 28, img: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=600&q=80', colors: ['Чёрный', 'Хаки'], sizes: ['S', 'M', 'L', 'XL'] },
+      { id: 8, title: 'Джинсовая куртка Vintage', cat: 'clothes', price: 5490, rating: 4.8, reviews: 47, img: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=600&q=80', colors: ['Голубой', 'Тёмно-синий'], sizes: ['XS', 'S', 'M', 'L'] },
+      { id: 9, title: 'Футболка базовая Cotton', cat: 'clothes', price: 1690, rating: 4.8, reviews: 112, img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80', colors: ['Белый', 'Чёрный', 'Бежевый'], sizes: ['XS', 'S', 'M', 'L', 'XL'] },
+      { id: 10, title: 'Свитер объёмной вязки', cat: 'clothes', price: 4890, rating: 4.9, reviews: 39, img: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=600&q=80', colors: ['Молочный', 'Шоколад'], sizes: ['S', 'M', 'L'] },
+
+      // Косметика (5)
+      { id: 11, title: 'Сыворотка Glow Peptide', cat: 'cosmetics', price: 2490, rating: 4.8, reviews: 89, img: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80', colors: ['Прозрачный'], sizes: ['30 мл', '50 мл'] },
+      { id: 12, title: 'Палетка теней Velvet Nude', cat: 'cosmetics', price: 3290, rating: 4.9, reviews: 51, img: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=600&q=80', colors: ['Warm Nude', 'Rose Gold'], sizes: ['12 оттенков'] },
+      { id: 13, title: 'Увлажняющий крем Cloud Cream', cat: 'cosmetics', price: 1990, rating: 4.7, reviews: 64, img: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=600&q=80', colors: ['Классик'], sizes: ['50 мл', '100 мл'] },
+      { id: 14, title: 'Блеск для губ Crystal Gloss', cat: 'cosmetics', price: 1190, rating: 4.9, reviews: 130, img: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=600&q=80', colors: ['Розовый', 'Персик', 'Прозрачный'], sizes: ['8 мл'] },
+      { id: 15, title: 'Парфюмерная вода Bloom Mist', cat: 'cosmetics', price: 4590, rating: 4.8, reviews: 42, img: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=600&q=80', colors: ['Цветочный'], sizes: ['30 мл', '50 мл', '100 мл'] },
+
+      // Игрушки (5)
+      { id: 16, title: 'Плюшевый мишка Cloud XL', cat: 'toys', price: 3190, rating: 5.0, reviews: 43, img: 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=600&q=80', colors: ['Бежевый', 'Карамель'], sizes: ['60 см', '90 см'] },
+      { id: 17, title: 'Конструктор Космический шаттл', cat: 'toys', price: 4990, rating: 4.9, reviews: 32, img: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=600&q=80', colors: ['Классик'], sizes: ['1080 деталей'] },
+      { id: 18, title: 'Мягкий зайка Sleepy Bunny', cat: 'toys', price: 1890, rating: 4.8, reviews: 29, img: 'https://images.unsplash.com/photo-1563396983906-b3795482a59a?auto=format&fit=crop&w=600&q=80', colors: ['Серый', 'Розовый'], sizes: ['40 см'] },
+      { id: 19, title: 'Настольная игра Стратегия', cat: 'toys', price: 2590, rating: 4.7, reviews: 21, img: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=600&q=80', colors: ['Полный набор'], sizes: ['2–6 игроков'] },
+      { id: 20, title: 'Деревянная железная дорога', cat: 'toys', price: 3490, rating: 4.9, reviews: 18, img: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80', colors: ['Эко-дерево'], sizes: ['45 деталей'] },
+
+      // Продукты (5)
+      { id: 21, title: 'Дубайский шоколад с фисташкой', cat: 'food', price: 1490, rating: 4.9, reviews: 215, img: 'https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=600&q=80', colors: ['Молочный', 'Тёмный'], sizes: ['200 г', '400 г'] },
+      { id: 22, title: 'Кофе в зёрнах Espresso Roast', cat: 'food', price: 1190, rating: 4.8, reviews: 88, img: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80', colors: ['Средняя обжарка'], sizes: ['250 г', '1 кг'] },
+      { id: 23, title: 'Макаруны French Box', cat: 'food', price: 1290, rating: 4.9, reviews: 56, img: 'https://images.unsplash.com/photo-1569864358642-9d1684040f43?auto=format&fit=crop&w=600&q=80', colors: ['Ассорти'], sizes: ['12 шт', '24 шт'] },
+      { id: 24, title: 'Чай зелёный Matcha Premium', cat: 'food', price: 990, rating: 4.7, reviews: 44, img: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80', colors: ['Японский'], sizes: ['100 г'] },
+      { id: 25, title: 'Арахисовая паста Crunchy', cat: 'food', price: 690, rating: 4.8, reviews: 72, img: 'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&w=600&q=80', colors: ['Классик'], sizes: ['500 г'] },
+
+      // Гаджеты (5)
+      { id: 26, title: 'Беспроводные наушники Aura Pro', cat: 'electronics', price: 12990, rating: 4.8, reviews: 158, img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80', colors: ['Чёрный', 'Серебро', 'Розовый'], sizes: ['Standard'] },
+      { id: 27, title: 'Смарт-часы FitPulse S9', cat: 'electronics', price: 9490, rating: 4.8, reviews: 91, img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80', colors: ['Чёрный', 'Звёздный свет'], sizes: ['41 мм', '45 мм'] },
+      { id: 28, title: 'Портативная колонка Bass Mini', cat: 'electronics', price: 3990, rating: 4.7, reviews: 63, img: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=600&q=80', colors: ['Чёрный', 'Синий'], sizes: ['10 Вт'] },
+      { id: 29, title: 'Механическая клавиатура RGB', cat: 'electronics', price: 6490, rating: 4.9, reviews: 49, img: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80', colors: ['Белая', 'Чёрная'], sizes: ['75%'] },
+      { id: 30, title: 'Power Bank Slim 10 000 mAh', cat: 'electronics', price: 2290, rating: 4.8, reviews: 81, img: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=600&q=80', colors: ['Серый', 'Чёрный'], sizes: ['20W PD'] },
+
+      // Дом и уют (5)
+      { id: 31, title: 'Аромасвеча Vanilla & Cedar', cat: 'home', price: 1790, rating: 4.8, reviews: 39, img: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=600&q=80', colors: ['Ваниль', 'Сандал'], sizes: ['250 г', '500 г'] },
+      { id: 32, title: 'Керамическая кружка Artisan', cat: 'home', price: 990, rating: 4.9, reviews: 52, img: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=600&q=80', colors: ['Молочный', 'Терракота'], sizes: ['350 мл'] },
+      { id: 33, title: 'Настольная лампа Minimal Glow', cat: 'home', price: 3490, rating: 4.7, reviews: 27, img: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80', colors: ['Белый', 'Чёрный'], sizes: ['LED'] },
+      { id: 34, title: 'Плед вязаный Cozy Knit', cat: 'home', price: 2890, rating: 4.9, reviews: 46, img: 'https://images.unsplash.com/photo-1580301762395-21ce84d00bc6?auto=format&fit=crop&w=600&q=80', colors: ['Бежевый', 'Серый'], sizes: ['150×200 см'] },
+      { id: 35, title: 'Ваза керамическая Nordic', cat: 'home', price: 1590, rating: 4.8, reviews: 34, img: 'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=600&q=80', colors: ['Матовая белая'], sizes: ['25 см'] }
+    ];
+
+    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=60';
+    let state = {
+      category: 'all',
+      search: '',
+      cart: [],
+      wishlist: [],
+      showWishlistOnly: false,
+      promoApplied: false,
+      history: ['Кроссовки', 'Косметика', 'Дубайский шоколад']
+    };
+
+    const formatPrice = n => n.toLocaleString('ru-RU') + ' ₽';
+    const getCategoryCount = id => id === 'all' ? PRODUCTS.length : PRODUCTS.filter(p => p.cat === id).length;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function renderCategories() {
+      document.getElementById('headerSubtitle').textContent = `${PRODUCTS.length} товаров`;
+      const c = document.getElementById('categoriesContainer');
+      c.innerHTML = CATEGORIES.map(cat => {
+        const count = getCategoryCount(cat.id);
+        const active = state.category === cat.id && !state.showWishlistOnly;
+        return `<button onclick="selectCategory('${cat.id}')" class="shrink-0 px-4 py-2.5 rounded-2xl border text-sm font-semibold transition flex items-center gap-2 ${active ? 'gradient-bg text-white border-transparent shadow-md' : 'bg-white text-slate-700 border-slate-200 hover:border-violet-400'}">
+          <span>${cat.name}</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectCategory(id) {
+      state.category = id;
+      state.showWishlistOnly = false;
+      const cat = CATEGORIES.find(c => c.id === id);
+      const count = getCategoryCount(id);
+      document.getElementById('activeCategoryLabel').textContent = `${cat.name} (${count})`;
+      document.getElementById('catalogTitle').textContent = cat.name;
+      renderCategories();
+      renderProducts();
+    }
+
+    function resetFilters() {
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      selectCategory('all');
+    }
+
+    function toggleWishlistView() {
+      state.showWishlistOnly = !state.showWishlistOnly;
+      document.getElementById('catalogTitle').textContent = state.showWishlistOnly ? 'Избранное' : 'Все товары';
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      let list = [...PRODUCTS];
+      if (state.showWishlistOnly) list = list.filter(p => state.wishlist.includes(p.id));
+      else if (state.category !== 'all') list = list.filter(p => p.cat === state.category);
+      if (state.search.trim()) {
+        const q = state.search.toLowerCase();
+        list = list.filter(p => p.title.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      }
+      const sort = document.getElementById('sortSelect').value;
+      if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+      if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+
+      const grid = document.getElementById('productsGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-slate-400 font-medium">Ничего не найдено 😔 Попробуйте другой запрос</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const liked = state.wishlist.includes(p.id);
+        return `<div class="bg-white rounded-3xl border border-slate-100 overflow-hidden card-hover flex flex-col">
+          <div class="relative h-56 bg-slate-100 cursor-pointer overflow-hidden" onclick="openProductModal(${p.id})">
+            <img src="${p.img}" alt="${p.title}" loading="lazy" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />
+            <button onclick="event.stopPropagation(); toggleLike(${p.id})" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow hover:scale-110 transition">
+              <span class="text-lg ${liked ? 'text-pink-500' : 'text-slate-400'}">${liked ? '♥' : '♡'}</span>
+            </button>
+          </div>
+          <div class="p-4 flex-1 flex flex-col">
+            <div class="flex items-center gap-1 text-xs text-amber-500 font-semibold mb-1">★ ${p.rating} <span class="text-slate-400 font-normal">(${p.reviews})</span></div>
+            <h3 class="font-bold text-slate-800 text-sm mb-3 cursor-pointer hover:text-violet-600 line-clamp-2" onclick="openProductModal(${p.id})">${p.title}</h3>
+            <div class="mt-auto flex items-center justify-between gap-2">
+              <span class="text-lg font-extrabold text-slate-900">${formatPrice(p.price)}</span>
+              <button onclick="addToCart(${p.id})" class="px-4 py-2 rounded-xl gradient-bg text-white text-xs font-bold shadow hover:opacity-95 transition">В корзину</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleLike(id) {
+      if (state.wishlist.includes(id)) state.wishlist = state.wishlist.filter(x => x !== id);
+      else state.wishlist.push(id);
+      const b = document.getElementById('wishlistBadge');
+      b.textContent = state.wishlist.length;
+      b.classList.toggle('hidden', state.wishlist.length === 0);
+      renderProducts();
+    }
+
+    function addToCart(id, color = null, size = null) {
+      const p = PRODUCTS.find(x => x.id === id);
+      const c = color || p.colors[0];
+      const s = size || p.sizes[0];
+      const existing = state.cart.find(item => item.id === id && item.color === c && item.size === s);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ id: p.id, title: p.title, price: p.price, img: p.img, color: c, size: s, qty: 1 });
+      updateCartUI();
+      showToast(`Добавлено: ${p.title}`);
+    }
+
+    function changeQty(idx, delta) {
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const count = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cartBadge').textContent = count;
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const discount = state.promoApplied ? Math.round(subtotal * 0.2) : 0;
+      const total = subtotal - discount;
+
+      document.getElementById('cartSubtotal').textContent = formatPrice(subtotal);
+      document.getElementById('cartDiscount').textContent = '-' + formatPrice(discount);
+      document.getElementById('discountRow').classList.toggle('hidden', !state.promoApplied || subtotal === 0);
+      document.getElementById('cartTotal').textContent = formatPrice(total);
+
+      const freeThreshold = 3000;
+      const pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
+      document.getElementById('shippingBar').style.width = pct + '%';
+      document.getElementById('shippingPercent').textContent = pct + '%';
+      document.getElementById('shippingText').textContent = subtotal >= freeThreshold
+        ? 'Ура! Бесплатная доставка активирована 🎉'
+        : `До бесплатной доставки осталось ${formatPrice(freeThreshold - subtotal)}`;
+
+      const itemsEl = document.getElementById('cartItems');
+      if (!state.cart.length) {
+        itemsEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Корзина пока пуста</div>`;
+        return;
+      }
+      itemsEl.innerHTML = state.cart.map((item, idx) => `
+        <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+          <img src="${item.img}" onerror="this.src='${FALLBACK_IMG}'" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+          <div class="flex-1 min-w-0">
+            <h4 class="font-bold text-xs text-slate-800 truncate">${item.title}</h4>
+            <p class="text-[11px] text-slate-500">${item.color} • ${item.size}</p>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="font-extrabold text-sm">${formatPrice(item.price * item.qty)}</span>
+              <div class="flex items-center gap-2 bg-white rounded-lg border border-slate-200 px-1.5 py-0.5">
+                <button onclick="changeQty(${idx}, -1)" class="font-bold px-1 text-slate-500 hover:text-slate-900">−</button>
+                <span class="text-xs font-bold">${item.qty}</span>
+                <button onclick="changeQty(${idx}, 1)" class="font-bold px-1 text-slate-500 hover:text-slate-900">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const msg = document.getElementById('promoMessage');
+      msg.classList.remove('hidden');
+      if (code === 'MEGA20') {
+        state.promoApplied = true;
+        msg.textContent = 'Промокод MEGA20 применён! Скидка 20%';
+        msg.className = 'text-xs text-emerald-600 font-semibold';
+        updateCartUI();
+      } else {
+        msg.textContent = 'Неверный промокод. Попробуйте MEGA20';
+        msg.className = 'text-xs text-rose-500 font-semibold';
+      }
+    }
+
+    function checkout() {
+      if (!state.cart.length) return showToast('Сначала добавьте товары в корзину');
+      const num = Math.floor(100000 + Math.random() * 900000);
+      state.cart = [];
+      state.promoApplied = false;
+      updateCartUI();
+      closeCart();
+      showToast(`Заказ #OMN-${num} успешно оформлен! 🎉`);
+    }
+
+    function openCart() {
+      document.getElementById('cartOverlay').classList.remove('hidden');
+      document.getElementById('cartDrawer').classList.remove('hidden');
+    }
+    function closeCart() {
+      document.getElementById('cartOverlay').classList.add('hidden');
+      document.getElementById('cartDrawer').classList.add('hidden');
+    }
+
+    function openSearchDropdown() {
+      handleSearch(document.getElementById('searchInput').value);
+      document.getElementById('searchDropdown').classList.remove('hidden');
+    }
+    function applyQuickSearch(q) {
+      document.getElementById('searchInput').value = q;
+      state.search = q;
+      document.getElementById('searchDropdown').classList.add('hidden');
+      renderProducts();
+      document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+    }
+    function handleSearch(val) {
+      state.search = val;
+      const box = document.getElementById('searchDropdownContent');
+      const q = val.trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = `<div class="space-y-3">
+          <div><div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Популярные запросы</div>
+          <div class="flex flex-wrap gap-2">${state.history.map(h => `<button onclick="applyQuickSearch('${h}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 text-xs font-medium transition">${h}</button>`).join('')}</div></div>
+        </div>`;
+      } else {
+        const matches = PRODUCTS.filter(p => p.title.toLowerCase().includes(q));
+        box.innerHTML = matches.length
+          ? matches.slice(0, 5).map(p => `<div onclick="openProductModal(${p.id}); document.getElementById('searchDropdown').classList.add('hidden')" class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 cursor-pointer">
+              <img src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" class="w-10 h-10 rounded-lg object-cover" />
+              <div class="flex-1"><div class="text-sm font-semibold">${p.title}</div><div class="text-xs text-violet-600 font-bold">${formatPrice(p.price)}</div></div>
+            </div>`).join('')
+          : `<div class="text-sm text-slate-400 py-2">Ничего не найдено по запросу «${val}»</div>`;
+      }
+      renderProducts();
+    }
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#searchInput') && !e.target.closest('#searchDropdown')) {
+        document.getElementById('searchDropdown').classList.add('hidden');
+      }
+    });
+
+    function openProductModal(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      let selColor = p.colors[0], selSize = p.sizes[0];
+      const m = document.getElementById('productModal');
+      const c = document.getElementById('productModalContent');
+      c.innerHTML = `
+        <div class="h-64 sm:h-auto bg-slate-100"><img src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" /></div>
+        <div class="p-6 flex flex-col gap-4">
+          <div class="flex justify-between items-start gap-2">
+            <h3 class="text-xl font-extrabold leading-tight">${p.title}</h3>
+            <button onclick="closeProductModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">✕</button>
+          </div>
+          <div class="text-2xl font-extrabold gradient-text">${formatPrice(p.price)}</div>
+          <div>
+            <div class="text-xs font-bold text-slate-500 mb-1.5">Цвет</div>
+            <div class="flex flex-wrap gap-2" id="modalColors"></div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-500 mb-1.5">Размер / Объём</div>
+            <div class="flex flex-wrap gap-2" id="modalSizes"></div>
+          </div>
+          <button id="modalAddBtn" class="mt-auto w-full py-3.5 rounded-xl gradient-bg text-white font-bold shadow-lg hover:opacity-95 transition">Добавить в корзину</button>
+        </div>`;
+      const renderOpts = () => {
+        document.getElementById('modalColors').innerHTML = p.colors.map(col => `<button class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${selColor === col ? 'border-violet-600 bg-violet-50 text-violet-700' : 'border-slate-200'}" onclick="this.parentElement.dispatchEvent(new CustomEvent('pick', {detail:'${col}'}))">${col}</button>`).join('');
+        document.getElementById('modalSizes').innerHTML = p.sizes.map(sz => `<button class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${selSize === sz ? 'border-violet-600 bg-violet-50 text-violet-700' : 'border-slate-200'}" onclick="this.parentElement.dispatchEvent(new CustomEvent('pick', {detail:'${sz}'}))">${sz}</button>`).join('');
+      };
+      renderOpts();
+      document.getElementById('modalColors').addEventListener('pick', e => { selColor = e.detail; renderOpts(); });
+      document.getElementById('modalSizes').addEventListener('pick', e => { selSize = e.detail; renderOpts(); });
+      document.getElementById('modalAddBtn').onclick = () => { addToCart(p.id, selColor, selSize); closeProductModal(); };
+      m.classList.remove('hidden');
+    }
+    function closeProductModal() { document.getElementById('productModal').classList.add('hidden'); }
+
+    function openPromptModal() { document.getElementById('promptModal').classList.remove('hidden'); }
+    function closePromptModal() { document.getElementById('promptModal').classList.add('hidden'); }
+    function copyPrompt() {
+      const txt = document.getElementById('aiPromptText').value;
+      navigator.clipboard.writeText(txt).then(() => showToast('Промт скопирован!'));
+    }
+
+    renderCategories();
+    renderProducts();
+    updateCartUI();
+  </script>
+</body>
+</html>
